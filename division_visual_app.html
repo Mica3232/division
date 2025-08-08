@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>División Visual</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 1rem;
+      background-color: #f4f4f4;
+    }
+    #grid {
+      display: grid;
+      gap: 5px;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+    .cell {
+      width: 60px;
+      height: 60px;
+      font-size: 24px;
+      text-align: center;
+      background-color: white;
+      border: 2px solid #ccc;
+      border-radius: 5px;
+    }
+    .celeste {
+      background-color: #cceeff !important;
+      border-bottom: 4px solid black !important;
+    }
+    .error {
+      border-color: red;
+      background-color: #ffe6e6;
+    }
+    .divisor {
+      background-color: #fff399;
+      margin-left: 20px;
+      border-left: 4px solid black;
+      border-bottom: 4px solid black;
+    }
+    .cociente {
+      background-color: #ffcccc;
+      margin-left: 20px;
+    }
+    .simbolo {
+      font-size: 24px;
+      font-weight: bold;
+      padding: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button {
+      margin: 0.5rem;
+      font-size: 16px;
+      padding: 0.5rem 1rem;
+    }
+    #resultado {
+      margin-top: 1rem;
+      font-size: 20px;
+      color: green;
+    }
+    #recuadroResultado {
+      margin-top: 1rem;
+      font-size: 20px;
+    }
+    #resultadoFinal {
+      font-size: 24px;
+      padding: 0.5rem;
+      width: 120px;
+      text-align: center;
+      background-color: #ffcccc;
+      border: 2px solid #ccc;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h2>División visual</h2>
+  <div>
+    Filas: <input type="number" id="filas" min="1" max="10" value="3" style="width: 50px;">
+    Columnas: <input type="number" id="columnas" min="1" max="10" value="3" style="width: 50px;">
+    <button onclick="crearCuadricula()">Crear cuadrícula</button>
+    <button onclick="agregarFila()">Agregar fila</button>
+  </div>
+
+  <div id="grid"></div>
+
+  <button onclick="borrarTodo()">Borrar todo</button>
+
+  <div id="recuadroResultado">
+    <label for="resultadoFinal">RESULTADO:</label>
+    <input type="text" id="resultadoFinal" />
+  </div>
+
+  <script>
+    let gridMatrix = [];
+    let totalFilas = 3;
+    let totalColumnas = 3;
+
+    function crearCuadricula() {
+      totalFilas = parseInt(document.getElementById('filas').value);
+      totalColumnas = parseInt(document.getElementById('columnas').value);
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      gridMatrix = [];
+
+      grid.style.gridTemplateColumns = `auto repeat(${totalColumnas}, 60px)`;
+
+      for (let fila = 0; fila < totalFilas; fila++) {
+        agregarFilaInterna(fila);
+      }
+    }
+
+    function agregarFila() {
+      const grid = document.getElementById('grid');
+      agregarFilaInterna(totalFilas);
+      totalFilas++;
+      document.getElementById('filas').value = totalFilas;
+    }
+
+    function agregarFilaInterna(fila) {
+      const grid = document.getElementById('grid');
+      const row = [];
+
+      for (let col = 0; col <= totalColumnas; col++) {
+        if (col === 0) {
+          const simbolo = document.createElement('div');
+          simbolo.className = 'simbolo';
+          simbolo.textContent = (fila > 0 && fila % 2 === 1) ? '-' : '';
+          grid.appendChild(simbolo);
+          row.push(null);
+        } else {
+          const input = document.createElement('input');
+          input.className = 'cell';
+          input.inputMode = 'numeric';
+
+          if (fila > 0 && fila % 2 === 1 && col !== totalColumnas) {
+            input.classList.add('celeste');
+          }
+
+          if (col === totalColumnas) {
+            if (fila === 0) {
+              input.classList.add('divisor');
+            } else {
+              input.classList.add('cociente');
+            }
+            input.maxLength = 4;
+            input.oninput = () => input.value = input.value.replace(/[^0-9]/g, '');
+          } else {
+            input.dataset.row = fila;
+            input.dataset.col = col;
+            if (col === 2) {
+              input.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+              });
+            } else {
+              input.addEventListener('input', (e) => {
+                const value = e.target.value.replace(/[^0-9]/g, '');
+                if (value.length > 1) {
+                  e.target.value = '';
+                  distributeDigitsFromCell(e.target, value);
+                }
+              });
+            }
+          }
+
+          grid.appendChild(input);
+          row.push(input);
+        }
+      }
+      gridMatrix.push(row);
+    }
+
+    function distributeDigitsFromCell(cell, digits) {
+      const row = parseInt(cell.dataset.row);
+      let col = parseInt(cell.dataset.col);
+      for (let i = 0; i < digits.length; i++) {
+        const input = gridMatrix[row][col + i];
+        if (
+          input &&
+          !input.classList.contains('divisor') &&
+          !input.classList.contains('cociente')
+        ) {
+          input.value = digits[i];
+        }
+      }
+    }
+
+    function borrarTodo() {
+      const celdas = document.querySelectorAll('.cell');
+      celdas.forEach(celda => {
+        celda.value = '';
+        celda.classList.remove('error');
+      });
+      document.getElementById('resultadoFinal').value = '';
+    }
+
+    crearCuadricula();
+  </script>
+</body>
+</html>
